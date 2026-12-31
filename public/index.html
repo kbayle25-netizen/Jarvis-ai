@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J.A.R.V.I.S.</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;background:#030711;color:white;
+font-family:Arial,sans-serif;
+min-height:100vh;display:flex;
+align-items:center;justify-content:center;
+flex-direction:column;padding:20px;
+}
+h1{letter-spacing:9px;font-weight:300}
+#sphere{width:300px;height:300px;filter:drop-shadow(0 0 20px #168cff)}
+.chat{width:100%;max-width:500px;margin-top:25px}
+#messages{height:180px;overflow:auto;padding:12px}
+input{width:75%;padding:14px;background:#101b2c;color:white;border:1px solid #2877b8;border-radius:10px}
+button{padding:14px;background:#174d76;color:white;border:0;border-radius:10px}
+</style>
+</head>
+<body>
+
+<canvas id="sphere"></canvas>
+<h1>J.A.R.V.I.S.</h1>
+<p>PERSONAL INTELLIGENCE SYSTEM</p>
+
+<div class="chat">
+<div id="messages">Bonjour Monsieur. Je suis prêt.</div>
+<input id="question" placeholder="Parler à JARVIS...">
+<button onclick="send()">Envoyer</button>
+</div>
+
+<script>
+const canvas=document.getElementById("sphere");
+const ctx=canvas.getContext("2d");
+canvas.width=600;canvas.height=600;
+let dots=[];
+for(let i=0;i<1100;i++){
+let y=1-2*(i+.5)/1100;
+let r=Math.sqrt(1-y*y);
+let a=i*2.399;
+dots.push({x:Math.cos(a)*r,y,z:Math.sin(a)*r});
+}
+let angle=0;
+function animate(){
+ctx.clearRect(0,0,600,600);
+angle+=.008;
+dots.forEach(p=>{
+let x=p.x*Math.cos(angle)-p.z*Math.sin(angle);
+let z=p.x*Math.sin(angle)+p.z*Math.cos(angle);
+let px=300+x*155,py=300+p.y*155;
+ctx.beginPath();
+ctx.fillStyle="rgba(100,200,255,"+(.3+(z+1)*.35)+")";
+ctx.shadowBlur=8;ctx.shadowColor="#168cff";
+ctx.arc(px,py,1.5,0,Math.PI*2);ctx.fill();
+});
+ctx.shadowBlur=0;
+requestAnimationFrame(animate);
+}
+animate();
+
+async function send(){
+let q=document.getElementById("question");
+let m=document.getElementById("messages");
+if(!q.value.trim())return;
+let question=q.value;
+m.innerHTML+="<p><b>Vous :</b> "+question.replace(/</g,"&lt;")+"</p>";
+q.value="";
+try{
+let r=await fetch("/api/chat",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({messages:[{role:"user",content:question}]})
+});
+let d=await r.json();
+m.innerHTML+="<p><b>JARVIS :</b> "+(d.reply||d.error||"Erreur").replace(/</g,"&lt;")+"</p>";
+}catch(e){
+m.innerHTML+="<p>Connexion impossible.</p>";
+}
+m.scrollTop=m.scrollHeight;
+}
+</script>
+</body>
+</html>
